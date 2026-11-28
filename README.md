@@ -24,7 +24,7 @@ The toggle follows rule 19: `POST /api/mode` with exactly `{ "source": "mock" | 
 2. **Page view** (`#/page/<slug>`): the metadata, an "On this page" contents list, the rendered Markdown (headings, GitHub tables, fenced code, task lists, block quotes, links), **Open raw Markdown** and **Download .md**.
 3. **About** (`#/about`): what Mock and Real show and how rendering stays safe.
 
-The simulation banner is the first thing on every page and says which content is shown.
+The Mock or Real modal the page opens with says which content is shown.
 
 ## Adding a page
 

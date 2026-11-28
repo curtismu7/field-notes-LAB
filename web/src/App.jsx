@@ -11,6 +11,7 @@ import VerifyMark from "./components/VerifyMark.jsx";
 import PageList from "./components/PageList.jsx";
 import PageView from "./components/PageView.jsx";
 import About from "./components/About.jsx";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 
 // Hash routes: #/ (the page list), #/page/<slug> (optionally #/page/<slug>#<heading id>), #/about.
 export function parseRoute(hash) {
@@ -21,10 +22,11 @@ export function parseRoute(hash) {
   return { name: "list" };
 }
 
-export const BANNER = {
-  mock: "Mock: showing the sanitized pages shipped in this repo (pages/). Hosts, namespaces and ids in them are placeholders. Nothing is fetched from the network.",
-  real: "Real: showing your full, unsanitized notes from FIELD_NOTES_DIR (read-only, loopback only). They can name real hosts and tenants, so do not share this screen with a customer.",
-  unknown: "Mode unknown: the server did not answer. Nothing is shown until it does.",
+// The Real-or-mock modal's lines (shared/mode-modal), shortened from the old banner. `unknown` is the server not answering: the modal reads MOCK then.
+export const MODE_LINES = {
+  mock: "The sanitized pages shipped in this repo (pages/); hosts, namespaces and ids in them are placeholders. Nothing is fetched from the network.",
+  real: "Your full, unsanitized notes from FIELD_NOTES_DIR, read-only, loopback only. They can name real hosts and tenants, so do not share this screen with a customer.",
+  unknown: "Mode unknown: the server did not answer, so this reads as MOCK. Nothing is shown until it does.",
 };
 
 // Version for the TopMenu About button: read once from the lab root package.json.
@@ -64,7 +66,7 @@ export default function App() {
   }
 
   const realHint = info && !info.realAvailable ? info.realHint || "Real is not configured. Mock keeps working." : "";
-  const banner = info === undefined ? "Loading..." : info === null ? BANNER.unknown : real ? BANNER.real : BANNER.mock;
+  const modeLines = { mock: info === null ? MODE_LINES.unknown : MODE_LINES.mock, real: MODE_LINES.real };
   const nav = [["list", "#/", "Pages"], ["about", "#/about", "About"]];
   const current = route.name === "page" ? "list" : route.name;
 
@@ -91,7 +93,6 @@ export default function App() {
         </span>
       </header>
       <main className="page" id="main" tabIndex={-1}>
-        <div className="banner" role="note" data-testid="banner" data-state={real ? "live" : undefined}>{banner}</div>
         {realHint && <p className="muted" id="real-hint" data-testid="real-hint">Real is unavailable: {realHint}</p>}
         {switchError && <p className="field-error" role="alert" data-testid="switch-error">{switchError}</p>}
         {info === null ? null : route.name === "page" ? <PageView slug={route.slug} anchor={route.anchor} epoch={epoch} source={info?.source} />
@@ -100,6 +101,7 @@ export default function App() {
         <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/field-notes-LAB#readme" />
 
       </main>
+      <ModeModal mode={real ? "real" : "mock"} lines={modeLines} storageKey="fnotes-mode" />
     </div>
   );
 }
