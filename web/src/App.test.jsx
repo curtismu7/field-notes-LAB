@@ -176,6 +176,7 @@ describe("Real", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByTestId("card-links");
+    await user.click(screen.getByTestId("mode-modal-ok")); // the open modal holds the first focus; the skip link is the first Tab stop once it is closed
     expect(screen.getByTestId("skip-link")).toHaveAttribute("href", "#main");
     expect(document.body.querySelector("a")).toBe(screen.getByTestId("skip-link"));
     await user.tab();
