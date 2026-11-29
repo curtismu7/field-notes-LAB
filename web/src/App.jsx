@@ -22,11 +22,10 @@ export function parseRoute(hash) {
   return { name: "list" };
 }
 
-// The Real-or-mock modal's lines (shared/mode-modal), shortened from the old banner. `unknown` is the server not answering: the modal reads MOCK then.
+// The Real-or-mock modal's lines (shared/mode-modal), shortened from the old simulation text. While /api/info has not answered (or failed) the modal shows nothing.
 export const MODE_LINES = {
   mock: "The sanitized pages shipped in this repo (pages/); hosts, namespaces and ids in them are placeholders. Nothing is fetched from the network.",
-  real: "Your full, unsanitized notes from FIELD_NOTES_DIR, read-only, loopback only. They can name real hosts and tenants, so do not share this screen with a customer.",
-  unknown: "Mode unknown: the server did not answer, so this reads as MOCK. Nothing is shown until it does.",
+  real: "Your full, unsanitized notes from FIELD_NOTES_DIR, read-only, loopback only; nothing is simulated and nothing is fetched from the network. They can name real hosts and tenants, so do not share this screen with a customer.",
 };
 
 // Version for the TopMenu About button: read once from the lab root package.json.
@@ -66,7 +65,6 @@ export default function App() {
   }
 
   const realHint = info && !info.realAvailable ? info.realHint || "Real is not configured. Mock keeps working." : "";
-  const modeLines = { mock: info === null ? MODE_LINES.unknown : MODE_LINES.mock, real: MODE_LINES.real };
   const nav = [["list", "#/", "Pages"], ["about", "#/about", "About"]];
   const current = route.name === "page" ? "list" : route.name;
 
@@ -101,7 +99,7 @@ export default function App() {
         <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/field-notes-LAB#readme" />
 
       </main>
-      <ModeModal mode={real ? "real" : "mock"} lines={modeLines} storageKey="fnotes-mode" />
+      <ModeModal mode={info ? (real ? "real" : "mock") : null} lines={MODE_LINES} storageKey="fnotes-mode" />
     </div>
   );
 }
