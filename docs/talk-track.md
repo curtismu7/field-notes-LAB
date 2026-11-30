@@ -8,7 +8,7 @@ Three minutes, Mock mode (the sanitized pages shipped in the repo). Say first: "
 4. **Follow the trail.** Open `Kibana to req9 map` while that is fresh. "Every Kibana record deep-links straight into the audit-trail diagram by Request ID — click one and the same request lights up over there."
 5. **The ops pages.** `Privilege logs into Elasticsearch` (the SIEM export fix), `Observability saved searches` (21 searches plus the Pipeline tab), and the two gateway K8s pages — the customer package and the operations do/don't tables.
 6. **A lesson.** Open `Lesson: rotating a leaked webhook credential`. "Not everything here is a product claim — some pages are lessons we paid for."
-7. **Safety posture.** Point at the banner. "Safe rendering: raw HTML shows as text, images never load, sizes are capped, and the app makes no outbound network calls. Owner findings, sanitized."
+7. **Read the Mock modal.** "Safe rendering: raw HTML shows as text, images never load, sizes are capped, and the app makes no outbound network calls. Owner findings, sanitized."
 8. **Adding a page.** Open `How to add a page`. "Front matter, Markdown, done — that is the whole workflow."
 
 ## Notes for the presenter

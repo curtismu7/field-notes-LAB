@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import App, { BANNER, parseRoute } from "./App";
+import App, { MODE_LINES, parseRoute } from "./App";
 import { startLab } from "./testServer";
 
 let lab; let dirs = [];
@@ -38,13 +38,40 @@ describe("routes", () => {
 });
 
 describe("Mock", () => {
-  it("banner first on every page, Real disabled with a how-to tooltip, cards, filters and search", async () => {
+  it("the MOCK modal stays closed after a reload in the same session, and no modal shows while /api/info has not answered", async () => {
+    lab = await startLab();
+    const first = render(<App />);
+    await screen.findByTestId("card-privilege-mcp-audit-trail");
+    fireEvent.click(screen.getByTestId("mode-modal-ok"));
+    first.unmount();
+    render(<App />);
+    await screen.findByTestId("card-privilege-mcp-audit-trail");
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+    cleanup();
+    sessionStorage.clear();
+    const real = globalThis.fetch;
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation((url, ...rest) => (String(url).includes("/api/info") ? Promise.reject(new Error("down")) : real(url, ...rest)));
+    try {
+      render(<App />);
+      await screen.findByTestId("mode");
+      await waitFor(() => expect(screen.getByTestId("mode").textContent).toBe("..."));
+      expect(screen.queryByTestId("mode-modal")).toBeNull();
+    } finally { spy.mockRestore(); }
+  });
+
+  it("opens on the MOCK modal (no banner), Real disabled with a how-to tooltip, cards, filters and search", async () => {
     lab = await startLab();
     const user = userEvent.setup();
     render(<App />);
     await screen.findByTestId("card-privilege-mcp-audit-trail");
-    expect(screen.getByTestId("banner").textContent).toBe(BANNER.mock);
-    expect(screen.getByTestId("banner")).not.toHaveAttribute("data-state");
+    const modal = screen.getByTestId("mode-modal");
+    expect(modal).toHaveAttribute("data-mode", "mock");
+    expect(modal.textContent).toContain("MOCK");
+    expect(modal.textContent).toContain(MODE_LINES.mock);
+    expect(modal.textContent).toMatch(/placeholders/);
+    expect(screen.queryByTestId("banner")).toBeNull(); expect(document.querySelector(".banner")).toBeNull();
+    await user.click(screen.getByTestId("mode-modal-ok"));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
     const mode = screen.getByTestId("mode-select");
     expect(mode).toHaveValue("mock");
     const real = mode.querySelector('option[value="real"]');
@@ -70,8 +97,8 @@ describe("Mock", () => {
 
     for (const tab of ["about", "list"]) {
       await user.click(screen.getByTestId(`nav-${tab}`));
-      expect(document.querySelector("main").firstElementChild).toBe(screen.getByTestId("banner"));
-      expect(screen.getByTestId("banner").textContent).toBe(BANNER.mock);
+      expect(screen.queryByTestId("banner")).toBeNull();
+      expect(screen.queryByTestId("mode-modal")).toBeNull();
     }
   });
 
@@ -80,7 +107,7 @@ describe("Mock", () => {
     render(<App />);
     await go("#/page/privilege-mcp-audit-trail");
     await screen.findByTestId("page-view");
-    expect(document.querySelector("main").firstElementChild).toBe(screen.getByTestId("banner"));
+    expect(screen.queryByTestId("banner")).toBeNull();
     expect(screen.getByTestId("page-title").textContent).toBe("Privilege MCP audit trail: what it logs (findings so far)");
     expect(document.querySelectorAll("h1").length).toBe(1);
     const toc = screen.getByTestId("toc");
@@ -120,15 +147,18 @@ describe("Real", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByTestId("card-full");
-    expect(screen.getByTestId("banner").textContent).toBe(BANNER.real);
-    expect(screen.getByTestId("banner")).toHaveAttribute("data-state", "live");
+    await waitFor(() => expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "real"));
+    expect(screen.getByTestId("mode-modal").textContent).toContain(MODE_LINES.real);
+    expect(screen.getByTestId("mode-modal").textContent).toMatch(/do not share this screen with a customer/);
+    await user.click(screen.getByTestId("mode-modal-ok"));
     const mode = screen.getByTestId("mode-select");
     expect(mode).toHaveValue("real");
     expect(screen.queryByTestId("card-privilege-mcp-audit-trail")).toBeNull();
     await user.selectOptions(mode, "mock");
     await screen.findByTestId("card-privilege-mcp-audit-trail");
     expect(screen.queryByTestId("card-full")).toBeNull();
-    expect(screen.getByTestId("banner").textContent).toBe(BANNER.mock);
+    await waitFor(() => expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "mock"));
+    expect(screen.getByTestId("mode-modal").textContent).toContain(MODE_LINES.mock);
     expect(mode.querySelector('option[value="real"]')).toBeEnabled();
     await user.selectOptions(mode, "real");
     await screen.findByTestId("card-full");
@@ -146,6 +176,7 @@ describe("Real", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByTestId("card-links");
+    await user.click(screen.getByTestId("mode-modal-ok")); // the open modal holds the first focus; the skip link is the first Tab stop once it is closed
     expect(screen.getByTestId("skip-link")).toHaveAttribute("href", "#main");
     expect(document.body.querySelector("a")).toBe(screen.getByTestId("skip-link"));
     await user.tab();
