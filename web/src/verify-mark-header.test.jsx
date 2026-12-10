@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import App from "./App";
 import { startLab } from "./testServer";
 
@@ -27,6 +27,8 @@ describe("verification mark in the header", () => {
     expect(bar.queryByText("In progress")).toBeNull();
     expect(document.querySelectorAll(".verify")).toHaveLength(1);
     expect(bar.getByText("Verified").closest(".verify")).toHaveAttribute("title", expect.stringContaining("Every page read on the mock"));
+    // The shelf stub can answer before the real info request; settle it before cleanup closes that server.
+    await waitFor(() => expect(screen.getByTestId("mode")).toHaveTextContent("Mock"));
   });
 
   it("shows nothing when the lab is opened on its own port (its /api/shelf has no demos) or the shelf has no mark for it", async () => {
@@ -37,6 +39,7 @@ describe("verification mark in the header", () => {
       const bar = within(await screen.findByTestId("top-menu"));
       expect(await bar.findByRole("link", { name: "Shelf" })).toBeInTheDocument(); // the shelf answered, and still no badge
       expect(document.querySelector(".verify")).toBeNull();
+      await waitFor(() => expect(screen.getByTestId("mode")).toHaveTextContent("Mock"));
       unmount();
       await lab.close(); lab = null;
     }
