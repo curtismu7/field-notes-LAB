@@ -43,6 +43,13 @@ test('CI: GitHub-hosted runners, Node 26 only, gitleaks, forbidden strings, attr
   assert.match(ci, /PORT=7804 npm run doctor/);
 });
 
+test('CI uses the offline UI pin without an ignored raw-content canonical URL', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const check = ci.split('\n').find((line) => line.includes('check-ui-standard.sh'));
+  assert.equal(check?.trim(), '- run: bash scripts/check-ui-standard.sh');
+  assert.doesNotMatch(ci, /STANDALONE_UI_CANONICAL_URL\s*=/);
+});
+
 test('test scripts use a glob, never a directory (Node 22+)', () => {
   assert.equal(JSON.parse(read('server/package.json')).scripts.test, 'node --test test/*.test.js');
   assert.match(JSON.parse(read('package.json')).scripts.test, /node --test scripts\/\*\.test\.mjs/);
